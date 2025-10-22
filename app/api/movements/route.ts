@@ -1,0 +1,7 @@
+import { NextResponse } from 'next/server';
+import dbConnect from '../../../lib/mongoose';
+import Movement from '../../../models/Movement';
+import Product from '../../../models/Product';
+import { verifyToken } from '../../../utils/auth';
+export async function GET(){ await dbConnect(); const movements = await Movement.find().populate('product').sort({date:-1}).limit(1000); return NextResponse.json(movements); }
+export async function POST(req:Request){ await dbConnect(); const auth = req.headers.get('authorization')?.replace('Bearer ',''); const user = auth? verifyToken(auth): null; if(!user) return NextResponse.json({error:'Não autorizado'},{status:401}); const body = await req.json(); const {productId,type,quantity,operatorName} = body; if(!productId||!type||!quantity) return NextResponse.json({error:'Campos faltando'},{status:400}); const product = await Product.findById(productId); if(!product) return NextResponse.json({error:'Produto não encontrado'},{status:404}); const qty = Number(quantity); if(type==='out' && product.qty < qty) return NextResponse.json({error:'Quantidade insuficiente'},{status:400}); product.qty = type==='in'? product.qty + qty : product.qty - qty; await product.save(); const mv = await Movement.create({product:product._id,type,quantity:qty,operatorName:operatorName || (user as any).name,date:new Date()}); return NextResponse.json({movement:mv,product}); }

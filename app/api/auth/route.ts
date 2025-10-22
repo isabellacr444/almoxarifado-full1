@@ -1,0 +1,6 @@
+import { NextResponse } from 'next/server';
+import dbConnect from '../../../lib/mongoose';
+import User from '../../../models/User';
+import bcrypt from 'bcryptjs';
+import { signToken } from '../../../utils/auth';
+export async function POST(req: Request){ await dbConnect(); const body = await req.json(); const { action, email, password } = body; if(action==='seed'){ const adminEmail='admin@devsolutions.test'; const opEmail='operador@devsolutions.test'; if(!await User.findOne({email:adminEmail})){ await User.create({name:'Admin DevSolutions',email:adminEmail,password:await bcrypt.hash('admin123',10),role:'admin'}) } if(!await User.findOne({email:opEmail})){ await User.create({name:'Operador',email:opEmail,password:await bcrypt.hash('operador123',10),role:'operator'}) } return NextResponse.json({ok:true}) } if(email && password){ const user = await User.findOne({email}); if(!user) return NextResponse.json({error:'Usuário não encontrado'},{status:401}); const match = await bcrypt.compare(password,user.password); if(!match) return NextResponse.json({error:'Senha inválida'},{status:401}); const token = signToken({id:user._id,role:user.role,name:user.name,email:user.email}); return NextResponse.json({token,user:{name:user.name,email:user.email,role:user.role}}) } return NextResponse.json({error:'Requisição inválida'},{status:400}) }

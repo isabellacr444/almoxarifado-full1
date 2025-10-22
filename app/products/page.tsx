@@ -1,0 +1,12 @@
+'use client';
+import React, { useEffect, useState } from 'react';
+export default function Products(){
+  const [products,setProducts]=useState<any[]>([]);
+  const [token,setToken]=useState<string|null>(null);
+  useEffect(()=>{ fetchProducts(); }, []);
+  async function fetchProducts(){ const res=await fetch('/api/products'); setProducts(await res.json()||[]); }
+  async function seed(){ await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'seed'})}); alert('Seed criado'); }
+  async function login(){ const res=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:'admin@devsolutions.test',password:'admin123'})}); const d=await res.json(); if(d.token) setToken(d.token); }
+  async function create(e:any){ e.preventDefault(); const fm=new FormData(e.target); const body=Object.fromEntries(fm as any); await fetch('/api/products',{method:'POST',headers:{'Content-Type':'application/json','Authorization': token? 'Bearer '+token : ''},body:JSON.stringify(body)}); fetchProducts(); e.target.reset(); }
+  return (<div><div className='flex gap-2 mb-4'><button className='btn bg-blue-600 text-white px-3 py-1 rounded' onClick={seed}>Seed</button><button className='btn bg-green-600 text-white px-3 py-1 rounded' onClick={login}>Login Admin</button></div><div className='grid grid-cols-2 gap-4'><div className='p-4 bg-white rounded shadow'><h3>Adicionar Produto</h3><form onSubmit={create} className='mt-2'><input name='name' placeholder='Nome' className='border p-2 rounded w-full mb-2' required /><input name='sku' placeholder='SKU' className='border p-2 rounded w-full mb-2' required /><input name='minQty' type='number' placeholder='Quantidade mínima' className='border p-2 rounded w-full mb-2' defaultValue={0} /><input name='qty' type='number' placeholder='Quantidade atual' className='border p-2 rounded w-full mb-2' defaultValue={0} /><input name='price' type='number' step='0.01' placeholder='Preço' className='border p-2 rounded w-full mb-2' /><button className='bg-indigo-600 text-white px-3 py-2 rounded'>Criar</button></form></div><div className='p-4 bg-white rounded shadow'><h3>Lista de Produtos</h3><table className='w-full'><thead><tr><th>Nome</th><th>SKU</th><th>Qtd</th><th>Min</th></tr></thead><tbody>{products.map(p=>(<tr key={p._id} className={p.qty < p.minQty ? 'bg-red-50' : ''}><td>{p.name}</td><td>{p.sku}</td><td>{p.qty}</td><td>{p.minQty}</td></tr>))}</tbody></table></div></div></div>)
+}
